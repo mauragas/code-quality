@@ -1,0 +1,41 @@
+<Project>
+
+  <!--
+    Mauragas.CodeQuality.Build — shared .NET code-quality defaults.
+
+    Opinionated by default, overridable everywhere: every property below is set only when the
+    consumer has not set it. A consumer Directory.Build.props (imported before package props)
+    wins, and per-rule severity overrides live in the consumer's checked-in .editorconfig
+    (which wins over the shipped .globalconfig).
+
+    Escape hatch: <MauragasCodeQualityDisabled>true</MauragasCodeQualityDisabled> opts a project
+    out of the property defaults and the globalconfig (analyzer PackageReferences still flow
+    through restore; set severities in your own .editorconfig to silence them).
+  -->
+
+  <PropertyGroup Condition="'$(MauragasCodeQualityDisabled)' != 'true'">
+    <AnalysisMode Condition="'$(AnalysisMode)' == ''">All</AnalysisMode>
+    <MeziantouAnalysisMode Condition="'$(MeziantouAnalysisMode)' == ''">all-warnings</MeziantouAnalysisMode>
+    <EnforceCodeStyleInBuild Condition="'$(EnforceCodeStyleInBuild)' == ''">true</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
+  <!--
+    Analyzer packages are real nuspec dependencies of this package (see the project file):
+    PackageReference items in a .props file do not flow through restore, so they cannot be
+    declared here. GenerateDocumentationFile is intentionally consumer-owned: SDK props
+    evaluate it before package props run, and the globalconfig's IDE0005 warning requires
+    it — set it in your Directory.Build.props (see README).
+  -->
+
+  <!--
+    LoggerParameterTypes.txt (Meziantou MA0124 catalog) is deliberately NOT shipped:
+    it is consumer-owned domain data, and shipping a starter copy duplicates entries
+    (MA0126) in consumers that maintain their own catalog. Add your own
+    LoggerParameterTypes.txt as AdditionalFiles.
+  -->
+  <ItemGroup Condition="'$(MauragasCodeQualityDisabled)' != 'true'">
+    <GlobalAnalyzerConfigFiles Include="$(MSBuildThisFileDirectory)Mauragas.CodeQuality.globalconfig" />
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)CodeMetricsConfig.txt" />
+  </ItemGroup>
+
+</Project>

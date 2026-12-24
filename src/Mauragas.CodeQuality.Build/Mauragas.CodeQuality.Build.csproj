@@ -1,0 +1,60 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Nullable>disable</Nullable>
+    <!-- Build output (an empty placeholder assembly) lands in lib/ so the nuspec
+         dependency group matches (NU5128). Direct consumers get the empty DLL in
+         their output harmlessly; the recommended PrivateAssets=all reference keeps
+         it out of compile assets entirely. -->
+    <IncludeBuildOutput>true</IncludeBuildOutput>
+    <PackageId>Mauragas.CodeQuality.Build</PackageId>
+    <!-- Version is single-sourced in the root Directory.Build.props (overridden
+         from the git tag by the publish workflow). -->
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <Authors>mauragas</Authors>
+    <Description>Shared .NET code-quality defaults: AnalysisMode=All + Meziantou all-warnings property defaults (condition-guarded, consumer-overridable), SonarAnalyzer/Roslynator/Meziantou analyzer references, a curated .globalconfig severity set, and the CodeMetricsConfig analyzer input.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/mauragas/code-quality</RepositoryUrl>
+  </PropertyGroup>
+
+  <!--
+    Analyzer flow is via nuspec dependencies, not props PackageReferences (those do not
+    participate in restore). Deliberately no PrivateAssets: it would be written into the
+    nuspec dependency exclude list and block transitive analyzer flow to consumers.
+    Analyzer versions are single-sourced in the root Directory.Build.props.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Build.Tasks.Git" Version="11.0.100-rc.3.26522.148">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="$(SonarAnalyzerVersion)">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Roslynator.Analyzers" Version="$(RoslynatorVersion)">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Roslynator.Formatting.Analyzers" Version="$(RoslynatorVersion)">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Meziantou.Analyzer" Version="$(MeziantouAnalyzerVersion)">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="all" />
+    <ProjectReference Include="..\Mauragas.CodeQuality.Analyzers\Mauragas.CodeQuality.Analyzers.csproj">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </ProjectReference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="buildTransitive\Mauragas.CodeQuality.Build.props" Pack="true" PackagePath="buildTransitive" />
+    <None Include="buildTransitive\Mauragas.CodeQuality.globalconfig" Pack="true" PackagePath="buildTransitive" />
+    <None Include="buildTransitive\CodeMetricsConfig.txt" Pack="true" PackagePath="buildTransitive" />
+  </ItemGroup>
+
+</Project>

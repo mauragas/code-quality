@@ -1,0 +1,24 @@
+{
+  "threshold": 2,
+  "exitCode": 1,
+  "minLines": 12,
+  "minTokens": 120,
+  "mode": "weak",
+  "format": [
+    "csharp",
+    "python"
+  ],
+  "reporters": [
+    "console",
+    "json"
+  ],
+  "output": "./jscpd-report",
+  "ignore": [
+    "**/*.Designer.cs",
+    "**/*.g.cs",
+    "**/.venv/**",
+    "**/__pycache__/**",
+    "**/bin/**",
+    "**/obj/**"
+  ]
+}

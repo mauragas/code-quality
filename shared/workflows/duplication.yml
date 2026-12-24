@@ -1,0 +1,47 @@
+name: Duplication check
+
+on:
+  workflow_call:
+    inputs:
+      paths:
+        description: Space-separated paths to scan for duplicated code.
+        type: string
+        required: false
+        default: "src scripts format-markdown shared"
+      config:
+        description: Path to the jscpd configuration file.
+        type: string
+        required: false
+        default: "jscpd.json"
+
+permissions:
+  contents: read
+
+jobs:
+  duplication:
+    name: Duplication check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: "20"
+
+      - name: Run jscpd duplication check
+        env:
+          JSCPD_PATHS: ${{ inputs.paths }}
+          JSCPD_CONFIG: ${{ inputs.config }}
+        run: |
+          npx --yes jscpd@4.0.9 --config "$JSCPD_CONFIG" $JSCPD_PATHS
+
+      - name: Upload jscpd report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: jscpd-report
+          path: ./jscpd-report
+          if-no-files-found: ignore

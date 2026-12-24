@@ -1,0 +1,12 @@
+.kilo/skills/coding-architecture-conventions/SKILL.md
+.kilo/skills/csharp-functional/SKILL.md
+.kilo/skills/dotnet-test/SKILL.md
+.kilo/rules/instructions/testing.instructions.md
+scripts/format-md.py
+scripts/agent/kilo_squad.py
+scripts/quality/check-coverage-summary.py
+scripts/quality/coverage-policy.json
+jscpd.json
+workflows/coverage-gate.yml
+workflows/docs-and-lint.yml
+workflows/duplication.yml

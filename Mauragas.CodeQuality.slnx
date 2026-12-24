@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Mauragas.CodeQuality.Build/Mauragas.CodeQuality.Build.csproj" />
+    <Project Path="src/Mauragas.CodeQuality.Analyzers/Mauragas.CodeQuality.Analyzers.csproj" />
+    <Project Path="src/Mauragas.CodeQuality.Analyzers.CodeFixes/Mauragas.CodeQuality.Analyzers.CodeFixes.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Mauragas.CodeQuality.Analyzers.Tests/Mauragas.CodeQuality.Analyzers.Tests.csproj" />
+  </Folder>
+</Solution>

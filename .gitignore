@@ -1,0 +1,14 @@
+bin/
+obj/
+local-feed/
+artifacts/
+TestResults/
+*.user
+.vscode/
+.idea/
+__pycache__/
+*.py[cod]
+*.nupkg
+*.snupkg
+coverage-report/
+.vs/

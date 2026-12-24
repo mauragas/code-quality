@@ -1,0 +1,1 @@
+# Sample consumer no-throw allowlist: policy active, no exceptions granted.

@@ -1,0 +1,57 @@
+name: Docs and lint
+
+on:
+  workflow_call:
+    inputs:
+      base-ref:
+        description: Base ref or SHA to diff against for changed Markdown files. Empty means the PR base SHA when present, otherwise HEAD~1.
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  docs-and-lint:
+    name: Docs and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Install markdownlint-cli
+        run: npm install --global markdownlint-cli@0.44.0
+
+      - name: Format and lint changed Markdown files
+        env:
+          BASE_REF_INPUT: ${{ inputs.base-ref }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base_ref="${BASE_REF_INPUT:-${PR_BASE_SHA:-HEAD~1}}"
+          if ! git rev-parse --verify --quiet "${base_ref}^{commit}" > /dev/null; then
+            echo "Base ref '${base_ref}' does not resolve to a commit; refusing to silently skip docs lint." >&2
+            exit 1
+          fi
+          mapfile -t changed_markdown_files < <(
+            git diff --name-only --diff-filter=ACMRT "$base_ref" HEAD -- '*.md'
+          )
+          if [ "${#changed_markdown_files[@]}" -eq 0 ]; then
+            echo "No changed Markdown files; skipping docs lint."
+            exit 0
+          fi
+          printf 'Changed Markdown files:\n%s\n' "${changed_markdown_files[@]}"
+          python3 scripts/format-md.py "${changed_markdown_files[@]}"
+          markdownlint "${changed_markdown_files[@]}"
+          if ! git diff --exit-code -- "${changed_markdown_files[@]}"; then
+            echo "Formatter changes are not committed; run scripts/format-md.py locally and commit the result." >&2
+            exit 1
+          fi

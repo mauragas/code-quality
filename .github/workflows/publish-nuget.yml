@@ -1,0 +1,204 @@
+name: Publish to nuget.org
+
+# Tag-triggered publish via nuget.org OIDC trusted publishing (no stored API key).
+# Owner prerequisite: configure a trusted-publishing policy on nuget.org for this
+# repository/workflow/package IDs before the first tag push.
+#
+# The package version is derived from the tag (v0.1.0 -> 0.1.0) and passed to
+# both packs with -p:Version, so the tag, both nupkgs, and the nuspec
+# dependency between them can never disagree. The OIDC token is only
+# available to the publish job; the test job that builds and runs untrusted
+# test code has no id-token permission.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: ./global.json
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Test analyzers
+        run: dotnet test Mauragas.CodeQuality.slnx --configuration Release
+
+      - name: Test Python tooling
+        run: |
+          python3 -m unittest discover -s format-markdown/tests
+          python3 -m unittest discover -s scripts -p "test_sync_code_quality.py"
+          python3 -m unittest discover -s tests/python
+
+  publish:
+    name: Pack, verify and publish
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: ./global.json
+
+      - name: Resolve package version from tag
+        id: version
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          version="${TAG_NAME#v}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.-]+)?$'; then
+            echo "Tag '$TAG_NAME' does not contain a valid package version (expected vMAJOR.MINOR.PATCH)." >&2
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "Packaging version $version from tag $TAG_NAME"
+
+      # Restore the whole solution, not just the Analyzers project: pack builds the
+      # CodeFixes project through an MSBuild task (no ProjectReference from Analyzers
+      # to CodeFixes exists, to avoid a cycle), so a per-project pack restore never
+      # generates the CodeFixes assets file (NETSDK1004 on a clean runner).
+      - name: Restore solution
+        run: dotnet restore Mauragas.CodeQuality.slnx
+
+      - name: Pack analyzers
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: >-
+          dotnet pack src/Mauragas.CodeQuality.Analyzers/Mauragas.CodeQuality.Analyzers.csproj
+          --configuration Release
+          -p:Version="$PACKAGE_VERSION"
+          -p:ContinuousIntegrationBuild=true
+          --output ./artifacts
+
+      - name: Pack build package
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: >-
+          dotnet pack src/Mauragas.CodeQuality.Build/Mauragas.CodeQuality.Build.csproj
+          --configuration Release
+          -p:Version="$PACKAGE_VERSION"
+          -p:ContinuousIntegrationBuild=true
+          --output ./artifacts
+
+      - name: Verify packed artifacts
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          ls -l ./artifacts
+          count="$(find ./artifacts -maxdepth 1 -name "*.$PACKAGE_VERSION.nupkg" | wc -l)"
+          if [ "$count" -ne 2 ]; then
+            echo "Expected exactly 2 nupkgs at version $PACKAGE_VERSION, found $count." >&2
+            exit 1
+          fi
+
+      - name: Smoke-test packages in a fresh consumer
+        env:
+          PACKAGE_VERSION: ${{ steps.version.outputs.version }}
+          ARTIFACTS_DIR: ${{ github.workspace }}/artifacts
+        run: |
+          smoke="$RUNNER_TEMP/smoke-consumer"
+          mkdir -p "$smoke/src"
+          cat > "$smoke/nuget.config" <<EOF
+          <?xml version="1.0" encoding="utf-8"?>
+          <configuration>
+            <packageSources>
+              <clear />
+              <add key="local" value="$ARTIFACTS_DIR" />
+              <add key="nuget.org" value="https://api.nuget.org/v3/index.json" />
+            </packageSources>
+            <packageSourceMapping>
+              <packageSource key="local">
+                <package pattern="Mauragas.*" />
+              </packageSource>
+            </packageSourceMapping>
+          </configuration>
+          EOF
+          cat > "$smoke/Smoke.csproj" <<EOF
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <TargetFramework>net11.0</TargetFramework>
+              <Nullable>enable</Nullable>
+              <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+              <GenerateDocumentationFile>true</GenerateDocumentationFile>
+            </PropertyGroup>
+            <ItemGroup>
+              <PackageReference Include="Mauragas.CodeQuality.Build" Version="$PACKAGE_VERSION" PrivateAssets="all" />
+            </ItemGroup>
+          </Project>
+          EOF
+          cat > "$smoke/Greeter.cs" <<'EOF'
+          namespace Smoke;
+
+          /// <summary>Greets people by name.</summary>
+          /// <param name="name">The name to greet.</param>
+          public sealed class Greeter(string name)
+          {
+              /// <summary>Returns a greeting for the configured name.</summary>
+              /// <returns>The greeting text.</returns>
+              public string Greet()
+              {
+                  return "Hello, " + name;
+              }
+          }
+          EOF
+          cp samples/ConsumerProof/.editorconfig "$smoke/.editorconfig"
+          dotnet build "$smoke/Smoke.csproj" --configuration Release
+          mkdir -p "$smoke/src"
+          cat > "$smoke/src/Bad.cs" <<'EOF'
+          namespace Smoke;
+
+          public sealed class Bad
+          {
+              public string Name { get; } = string.Empty;
+              public Bad()
+              {
+              }
+          }
+          EOF
+          if dotnet build "$smoke/Smoke.csproj" --configuration Release > "$smoke/bad-build.log" 2>&1; then
+            echo "Expected bad consumer to fail the build, but it succeeded." >&2
+            exit 1
+          fi
+          grep -q "MCQ001" "$smoke/bad-build.log"
+          echo "Smoke consumer verified: clean builds, MCQ001 layout violation fails."
+
+      - name: NuGet login (OIDC trusted publishing)
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        id: login
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      - name: Push packages
+        run: >-
+          dotnet nuget push ./artifacts/*.nupkg
+          --api-key ${{ steps.login.outputs.NUGET_API_KEY }}
+          --source https://api.nuget.org/v3/index.json

@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+    <!--
+      netstandard2.0 is mandatory for Roslyn analyzer assemblies (RS1041 under modern TFMs);
+      compiler hosts may not run .NET 11. ProduceReferenceAssembly keeps project-reference
+      metadata matching during workspace loading (dotnet format / IDE).
+      GenerateDependencyFile=false stops parallel builds racing on a shared .deps.json.
+    -->
+    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+    <PackageId>Mauragas.CodeQuality.Analyzers</PackageId>
+    <!-- Version is single-sourced in the root Directory.Build.props (overridden
+         from the git tag by the publish workflow). -->
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+    <Authors>mauragas</Authors>
+    <Description>Custom Roslyn analyzers: standard member layout (MCQ001), opt-in no-throw policy (MCQ002/MCQ003, allowlist via *.codequality.txt AdditionalFiles), and nullable-suppression rationale (MCQ004). Requires a Roslyn 5.12+ compiler host (.NET 11 SDK / current Visual Studio); older hosts cannot load these analyzers.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryType>git</RepositoryType>
+    <RepositoryUrl>https://github.com/mauragas/code-quality</RepositoryUrl>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="AnalyzerReleases.Shipped.md" />
+    <None Remove="AnalyzerReleases.Unshipped.md" />
+    <PackageReference Include="Microsoft.Build.Tasks.Git" Version="11.0.100-rc.3.26522.148">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="$(MicrosoftCodeAnalysisVersion)" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.SourceLink.GitHub" Version="8.0.0" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <!-- Build output also lands in lib/ so the nuspec dependency group has a matching
+         assembly (NU5128); consumers see only the analyzers/dotnet/cs copy because this
+         package is referenced with PrivateAssets=all. -->
+    <IncludeBuildOutput>true</IncludeBuildOutput>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="" />
+    <None Include="$(TargetPath)" Pack="true" PackagePath="analyzers\dotnet\cs" Link="Mauragas.CodeQuality.Analyzers.dll" />
+  </ItemGroup>
+
+  <!--
+    The code-fix assembly ships inside this analyzer package under analyzers/dotnet/cs/
+    so consumers get MCQ001 fixes from the single PackageReference. A ProjectReference from
+    here to the code-fix project would close a cycle (the code-fix project references this
+    one), so the pack target builds it through an MSBuild task instead and packs its DLL
+    by file path.
+  -->
+  <ItemGroup>
+    <None Include="..\Mauragas.CodeQuality.Analyzers.CodeFixes\bin\$(Configuration)\netstandard2.0\Mauragas.CodeQuality.Analyzers.CodeFixes.dll" Pack="true" PackagePath="analyzers\dotnet\cs" Link="Mauragas.CodeQuality.Analyzers.CodeFixes.dll" />
+  </ItemGroup>
+
+  <Target Name="BuildCodeFixesForPack" BeforeTargets="GenerateNuspec">
+    <MSBuild Projects="..\Mauragas.CodeQuality.Analyzers.CodeFixes\Mauragas.CodeQuality.Analyzers.CodeFixes.csproj" Targets="Build" Properties="Configuration=$(Configuration)" />
+    <Error Condition="!Exists('..\Mauragas.CodeQuality.Analyzers.CodeFixes\bin\$(Configuration)\netstandard2.0\Mauragas.CodeQuality.Analyzers.CodeFixes.dll')" Text="CodeFixes assembly not found after build; pack would ship without MCQ001 code fixes. Check for a custom OutputPath on the CodeFixes project." />
+  </Target>
+
+</Project>

@@ -1,0 +1,54 @@
+<!--
+  Root props for THIS repo's own projects only. Consumers do not inherit this file;
+  they get the three guarded build-mode defaults (AnalysisMode,
+  MeziantouAnalysisMode, EnforceCodeStyleInBuild) from the
+  Mauragas.CodeQuality.Build package props, and set Nullable /
+  TreatWarningsAsErrors / GenerateDocumentationFile themselves.
+  This file is also the single version source for this repo's own builds:
+  package Version and analyzer package versions are defined here and consumed
+  by the package projects, so they cannot drift apart. The publish workflow
+  overrides Version from the git tag (-p:Version=...).
+-->
+<Project>
+
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <AnalysisMode>All</AnalysisMode>
+    <MeziantouAnalysisMode>all-warnings</MeziantouAnalysisMode>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <SonarAnalyzerVersion>10.38.0.16364</SonarAnalyzerVersion>
+    <RoslynatorVersion>5.0.1</RoslynatorVersion>
+    <MeziantouAnalyzerVersion>3.0.354</MeziantouAnalyzerVersion>
+    <MicrosoftCodeAnalysisVersion>5.12.0</MicrosoftCodeAnalysisVersion>
+  </PropertyGroup>
+
+  <!-- The Build package project declares its own plain references (they become nuspec
+       dependencies that flow analyzers to consumers); PrivateAssets=all here would be
+       written into dependency excludes and block that flow. -->
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'Mauragas.CodeQuality.Build'">
+    <PackageReference Include="SonarAnalyzer.CSharp" Version="$(SonarAnalyzerVersion)">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Roslynator.Analyzers" Version="$(RoslynatorVersion)">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Roslynator.Formatting.Analyzers" Version="$(RoslynatorVersion)">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Meziantou.Analyzer" Version="$(MeziantouAnalyzerVersion)">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+
+</Project>

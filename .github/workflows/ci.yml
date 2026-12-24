@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Test and pack
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4
+        with:
+          global-json-file: ./global.json
+
+      - name: Setup Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+
+      - name: Test analyzers
+        run: dotnet test Mauragas.CodeQuality.slnx --configuration Release
+
+      - name: Test Python tooling
+        run: |
+          python3 -m unittest discover -s format-markdown/tests
+          python3 -m unittest discover -s scripts -p "test_sync_code_quality.py"
+          python3 -m unittest discover -s tests/python
+
+      - name: Pack packages
+        run: |
+          dotnet pack src/Mauragas.CodeQuality.Analyzers/Mauragas.CodeQuality.Analyzers.csproj --configuration Release --output ./artifacts
+          dotnet pack src/Mauragas.CodeQuality.Build/Mauragas.CodeQuality.Build.csproj --configuration Release --output ./artifacts
+          ls -l ./artifacts

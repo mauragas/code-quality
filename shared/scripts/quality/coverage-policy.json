@@ -1,0 +1,8 @@
+{
+  "overall": {
+    "overallIsGate": true,
+    "minimumLineCoverage": 45.0,
+    "minimumBranchCoverage": 40.0
+  },
+  "assemblies": []
+}

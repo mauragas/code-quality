@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <LangVersion>15.0</LangVersion>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- ProduceReferenceAssembly: keeps project-reference metadata matching so workspace
+         loading (dotnet format / IDE) is warning-free. Stays netstandard2.0 for the same
+         host-compatibility reason as the analyzer project. GenerateDependencyFile=false:
+         stops parallel builds racing on a shared .deps.json. -->
+    <ProduceReferenceAssembly>true</ProduceReferenceAssembly>
+    <GenerateDependencyFile>false</GenerateDependencyFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Workspaces" Version="$(MicrosoftCodeAnalysisVersion)" PrivateAssets="all" />
+    <PackageReference Include="System.Composition.AttributedModel" Version="10.0.10" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Mauragas.CodeQuality.Analyzers\Mauragas.CodeQuality.Analyzers.csproj" />
+  </ItemGroup>
+
+</Project>
