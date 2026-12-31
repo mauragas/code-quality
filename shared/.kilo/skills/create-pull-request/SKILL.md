@@ -85,7 +85,7 @@ If any critical information is missing, ask the user:
 
 ### Required Information
 
-1. **Related Issue Number (optional)**: Include it only when a related issue exists. Look for patterns like `#123`, `fixes #123`, or `closes #123` in commit messages and the branch name (e.g., `fix/issue-123`). If no related issue exists, skip it — do not block the PR on a missing issue number.
+1. **Related Issue Number (optional)**: Include it only when a related issue exists. Look for patterns like `#123`, `fixes #123`, or `closes #123` in commit messages and the branch name (e.g., `fix/issue-123`). If no related issue exists, skip it — do not block the PR on a missing issue number, and do not mention the missing issue in the PR body.
 2. **Description**: What problem does this solve? Why were these changes made?
 3. **Type of Change**: Bug fix, new feature, breaking change, refactor, cosmetic, documentation, or workflow
 4. **Test Procedure**: How was this tested? What could break?
@@ -144,7 +144,7 @@ git push origin HEAD --force-with-lease
 
 When filling out the template:
 
-- Replace `#XXXX` with the actual issue number only when a related issue exists. If no issue exists, keep the `#XXXX` placeholder or remove the line if the template allows it — never invent a number.
+- Replace `#XXXX` with the actual issue number only when a related issue exists. If no issue exists, remove the related-issue line entirely: do not leave the `#XXXX` placeholder in the submitted body, and do not add a sentence that states no related issue exists. Never invent a number.
 - Fill in all sections with relevant information gathered from commits and context
 - Mark the appropriate "Type of Change" checkbox(es)
 - Complete the "Pre-flight Checklist" items that apply
@@ -214,7 +214,7 @@ Before finalizing, ensure:
 - [ ] Working directory is clean
 - [ ] All commits are pushed
 - [ ] Branch is up-to-date with base branch
-- [ ] Related issue number is included when a related issue exists, otherwise omitted or left as the template placeholder
+- [ ] Related issue number is included when a related issue exists, and omitted entirely from the body when none exists (no placeholder and no no-issue sentence)
 - [ ] PR description follows the template exactly
 - [ ] Appropriate type of change is selected
 - [ ] Pre-flight checklist items are addressed
