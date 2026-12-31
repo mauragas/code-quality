@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Tests for sync-code-quality.py against a plain-directory fake source repo."""
+"""Tests for the sync-code-quality CLI against a plain-directory fake source repo."""
 
 import hashlib
 import json
@@ -12,7 +12,8 @@ import unittest
 from pathlib import Path
 
 
-SYNC_SCRIPT = Path(__file__).resolve().parent / "sync-code-quality.py"
+SYNC_SCRIPT = Path(__file__).resolve().parents[1] / "sync-code-quality.py"
+SYNC_MODULE = Path(__file__).resolve().parents[1] / "sync_code_quality.py"
 LOCK_FILE_NAME = ".code-quality.lock"
 
 SOURCE_FILES = {
@@ -218,12 +219,14 @@ class SyncCodeQualityTests(unittest.TestCase):
         self.assertEqual(list(self.dest.iterdir()), [])
 
     def test_bare_run_updates_global_kilo_config(self) -> None:
-        # Arrange: the sync script copied into the fake source at scripts/
-        # (its real layout), a fake HOME, and a bare run from inside
-        # scripts/ with no --dest and no --source.
-        script_in_source = self.source / "scripts" / "sync-code-quality.py"
+        # Arrange: the sync tool copied into the fake source at
+        # scripts/sync-code-quality/ (its real layout), a fake HOME, and a
+        # bare run from inside scripts/sync-code-quality/ with no --dest
+        # and no --source.
+        script_in_source = self.source / "scripts" / "sync-code-quality" / "sync-code-quality.py"
         script_in_source.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(SYNC_SCRIPT, script_in_source)
+        shutil.copyfile(SYNC_MODULE, script_in_source.parent / "sync_code_quality.py")
         fake_home = Path(self.temp_dir.name) / "home"
         env = {**os.environ, "HOME": str(fake_home)}
 
@@ -239,7 +242,7 @@ class SyncCodeQualityTests(unittest.TestCase):
         # Assert: AGENTS.md and .kilo/ assets land under ~/.config/kilo with
         # the leading .kilo/ stripped (skills/… not .kilo/skills/…), lock
         # beside them, consumer tooling (scripts/…) is filtered out of global
-        # mode, and nothing is dumped into the CWD (scripts/) or source root.
+        # mode, and nothing is dumped into the CWD or source root.
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         global_root = fake_home / ".config" / "kilo"
         for relative_path, content in SOURCE_FILES.items():

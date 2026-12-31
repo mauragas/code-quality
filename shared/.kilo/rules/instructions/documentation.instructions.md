@@ -11,3 +11,4 @@ applyTo: "**/*.md"
 - `AGENTS.md` stays short (directives only); depth lives in `.kilo/` instructions and skills. A repo with a synced `AGENTS.md` from the shared assets keeps the same split.
 - Instruction, skill, command, and agent files live under `.kilo/` for Kilo (single source of truth for agent customization); `.github/` holds GitHub Actions workflows only.
 - Screenshots live under `docs/images/` once captured; reference them with relative paths.
+- Always format every touched `.md` file with the installed CLI before finishing: run `format-md <touched files>` with the working directory inside the repository (install `format-md` once first; see the `markdown-formatting` skill). Run the command twice and require the second run to report no changes. Do not hand-format Markdown.

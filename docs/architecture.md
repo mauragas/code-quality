@@ -1,22 +1,21 @@
 # Architecture
 
-How this repository is put together, and how each piece reaches a
-consumer. Read this before changing packaging, sync behavior, or
-severity defaults.
+How this repository is put together, and how each piece reaches a consumer. Read this before changing packaging, sync behavior, or severity defaults.
 
 ## Repository map
 
-| Path | Owns | Shipped to consumers? |
-| --- | --- | --- |
-| `src/Mauragas.CodeQuality.Build/` | The umbrella package: `buildTransitive` props, `.globalconfig`, `CodeMetricsConfig.txt` | Yes — NuGet package |
-| `src/Mauragas.CodeQuality.Analyzers/` | MCQ001–MCQ004 analyzers | Yes — NuGet package |
-| `src/Mauragas.CodeQuality.Analyzers.CodeFixes/` | MCQ001 code fix (packed inside the analyzer package) | Yes — inside the analyzer package |
-| `shared/` | Skills, instructions, scripts, workflow templates, `.editorconfig` template | Yes — Track 2 sync (per `shared/sync-manifest.txt`) |
-| `format-markdown/` | Specialized learning-repo Markdown formatter + its tests | No — maintainer tool |
-| `scripts/` | `sync-code-quality.py`, `init-editorconfig.py` | No — run from a clone |
-| `samples/ConsumerProof/` | Minimal real consumer used as proof | No — example only |
-| `tests/` | Analyzer tests and Python tool tests | No |
-| `.github/workflows/` | CI and tag-triggered publishing | No (this repo only) |
+| Path                                            | Owns                                                                                    | Shipped to consumers?                               |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `src/Mauragas.CodeQuality.Build/`               | The umbrella package: `buildTransitive` props, `.globalconfig`, `CodeMetricsConfig.txt` | Yes — NuGet package                                 |
+| `src/Mauragas.CodeQuality.Analyzers/`           | MCQ001–MCQ004 analyzers                                                                 | Yes — NuGet package                                 |
+| `src/Mauragas.CodeQuality.Analyzers.CodeFixes/` | MCQ001 code fix (packed inside the analyzer package)                                    | Yes — inside the analyzer package                   |
+| `shared/`                                       | Skills, instructions, scripts, workflow templates, `.editorconfig` template             | Yes — Track 2 sync (per `shared/sync-manifest.txt`) |
+| `scripts/format-markdown/`                      | Specialized learning-repo Markdown formatter + its tests                                | No — maintainer tool                                |
+| `scripts/init-editorconfig/`                    | One-time `.editorconfig` template installer (pip-installable CLI)                       | Installed manually                                  |
+| `scripts/sync-code-quality/`                    | Track 2 pinned sync with lock file (pip-installable CLI) + its tests                    | Installed manually                                  |
+| `samples/ConsumerProof/`                        | Minimal real consumer used as proof                                                     | No — example only                                   |
+| `tests/`                                        | Analyzer tests and Python tool tests                                                    | No                                                  |
+| `.github/workflows/`                            | CI and tag-triggered publishing                                                         | No (this repo only)                                 |
 
 ## Track 1: how a package reference becomes analysis
 
@@ -35,29 +34,14 @@ flowchart TD
 
 Design constraints that force this shape (each was verified):
 
-- **`PackageReference` items in a `.props` file do not flow
-  through restore.** Analyzer flow is therefore declared as real
-  nuspec dependencies of `Mauragas.CodeQuality.Build`, never in
-  the shipped props.
-- **A `.globalconfig` has no `[*]` section.** A bare `[*]` header
-  is invalid there and its options are ignored, so shipped
-  severities sit at top level.
-- **`.editorconfig` cannot be imported from a package.**
-  Formatting/naming therefore ships as a consumer-owned template
-  (`shared/templates/.editorconfig`), installed once.
-- **SDK props run before package props.** `GenerateDocumentationFile`
-  is consumer-owned for this reason; setting
-  `<MauragasCodeQualityDisabled>` in a `.csproj` body is likewise
-  too late (use `Directory.Build.props` or `-p:`).
+- **`PackageReference` items in a `.props` file do not flow through restore.** Analyzer flow is therefore declared as real nuspec dependencies of `Mauragas.CodeQuality.Build`, never in the shipped props.
+- **A `.globalconfig` has no `[*]` section.** A bare `[*]` header is invalid there and its options are ignored, so shipped severities sit at top level.
+- **`.editorconfig` cannot be imported from a package.** Formatting/naming therefore ships as a consumer-owned template (`shared/templates/.editorconfig`), installed once.
+- **SDK props run before package props.** `GenerateDocumentationFile` is consumer-owned for this reason; setting `<MauragasCodeQualityDisabled>` in a `.csproj` body is likewise too late (use `Directory.Build.props` or `-p:`).
 
-The Build project’s own empty placeholder assembly exists only so
-the nuspec dependency group matches (NU5128); with the recommended
-`PrivateAssets="all"` reference it never becomes a compile asset.
+The Build project’s own empty placeholder assembly exists only so the nuspec dependency group matches (NU5128); with the recommended `PrivateAssets="all"` reference it never becomes a compile asset.
 
-Versioning is single-sourced: `Directory.Build.props` at the repo
-root defines `Version` plus every analyzer/tool version. The
-publish workflow overrides `Version` from the git tag, so the
-tag, both nupkgs, and the inter-package dependency always agree.
+Versioning is single-sourced: `Directory.Build.props` at the repo root defines `Version` plus every analyzer/tool version. The publish workflow overrides `Version` from the git tag, so the tag, both nupkgs, and the inter-package dependency always agree.
 
 ```mermaid
 flowchart LR
@@ -72,7 +56,7 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant You as Maintainer / consumer
-    participant Sync as sync-code-quality.py
+    participant Sync as sync-code-quality
     participant Git as this repo at pinned ref
     participant Dest as consumer repo
     You->>Sync: --dest consumer --ref v0.1.0
@@ -90,28 +74,20 @@ sequenceDiagram
 
 Key properties:
 
-- The manifest (`shared/sync-manifest.txt`) is the contract: only
-  listed paths sync, and dest paths mirror `shared/` layout
-  (e.g. `shared/scripts/format-md.py` → `scripts/format-md.py`).
-- Pinned reads come from git, fallbacks are loud, and writes are
-  atomic and contained (symlinks escaping the dest root are
-  refused).
-- The lock file is the conflict detector: it records what sync
-  last wrote, so local edits are distinguishable from drift.
-- Deletions are never propagated; removed manifest entries are
-  reported as orphans.
+- The manifest (`shared/sync-manifest.txt`) is the contract: only listed paths sync, and dest paths mirror `shared/` layout (e.g. `shared/scripts/format-md.py` → `scripts/format-md.py`).
+- Pinned reads come from git, fallbacks are loud, and writes are atomic and contained (symlinks escaping the dest root are refused).
+- The lock file is the conflict detector: it records what sync last wrote, so local edits are distinguishable from drift.
+- Deletions are never propagated; removed manifest entries are reported as orphans.
 
 ## The two formatters (intentional split)
 
-| | Generic (`shared/scripts/format-md.py`) | Specialized (`format-markdown/format-md.py`) |
-| --- | --- | --- |
-| Audience | Synced to every Track 2 consumer | Maintainer’s learning repo only |
+|          | Generic (`shared/scripts/format-md.py`)                                     | Specialized (`scripts/format-markdown/format-md.py`)                                         |
+| -------- | --------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Audience | Synced to every Track 2 consumer                                            | Maintainer’s learning repo only                                                              |
 | Pipeline | whitespace, paragraph unwrap, Mermaid labels, table alignment, markdownlint | generic steps plus Q&A structure, renumbering, DP-420 anchors, learning-structure validation |
-| Config | `.code-quality.json` exclusions | hardcoded learning conventions |
+| Config   | `.code-quality.json` exclusions                                             | hardcoded learning conventions                                                               |
 
-Shared table/fence handling is fixed in both; learning-specific
-rules live only in the specialized tool. See
-[Python tools](python-tools.md).
+Shared table/fence handling is fixed in both; learning-specific rules live only in the specialized tool. See [Python tools](python-tools.md).
 
 ## Precedence summary
 
@@ -125,7 +101,5 @@ flowchart TD
 ```
 
 1. Consumer `Directory.Build.props` beats package props.
-2. Consumer `.editorconfig` sections beat the package
-   `.globalconfig`.
-3. Everything else is overridable by severity — that is the
-   supported escape instead of forking.
+2. Consumer `.editorconfig` sections beat the package `.globalconfig`.
+3. Everything else is overridable by severity — that is the supported escape instead of forking.

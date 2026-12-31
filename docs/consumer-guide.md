@@ -68,10 +68,11 @@ The package contributes three guarded defaults only when unset: `AnalysisMode=Al
 
 ### Step 3 — Install the `.editorconfig` template (once)
 
-Clone this repository (the template and installer ship here, not in the NuGet package), then run:
+Clone this repository (the template and installer ship here, not in the NuGet package), install the CLI once, then run:
 
 ```bash
-python3 scripts/init-editorconfig.py --dest /path/to/consumer
+./scripts/init-editorconfig/install.sh   # once, from a clone
+init-editorconfig --dest /path/to/consumer
 ```
 
 The installer writes `.editorconfig` only when none exists and never overwrites afterwards — from that moment the file is yours: review it, tune severities, add path sections. It carries formatting/naming options plus a `[*.razor.cs]` section that silences Razor code-behind false positives. Copying `shared/templates/.editorconfig` directly is equivalent.
@@ -139,12 +140,13 @@ Note the boundary of this hatch: analyzer *assemblies* still flow through restor
 Track 2 delivers what a package cannot: Kilo skills and instructions, the generic Markdown formatter, the coverage checker, and reusable workflow templates (`shared/workflows/*.yml`). Copy `shared/templates/.markdownlint.json` to your repo root so the docs-and-lint gate accepts formatter-unwrapped lines (MD013 `line_length` 2000); adjust it to your repo's policy if you wrap prose differently.
 
 ```bash
-# Clone this repo, then sync into your repo at a pinned tag:
-python3 scripts/sync-code-quality.py \
+# Clone this repo, install the sync CLI once, then sync into your repo at a pinned tag:
+./scripts/sync-code-quality/install.sh
+sync-code-quality --source /path/to/code-quality-clone \
     --dest /path/to/consumer --ref v0.1.0
 
 # Later, verify you still match the pinned ref:
-python3 scripts/sync-code-quality.py \
+sync-code-quality --source /path/to/code-quality-clone \
     --dest /path/to/consumer --ref v0.1.0 --check
 ```
 

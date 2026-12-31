@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sync-code-quality"
+version = "0.1.0"
+description = "Sync pinned shared code-quality assets into a consumer repository"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+sync-code-quality = "sync_code_quality:main"
+
+[tool.setuptools]
+py-modules = ["sync_code_quality"]

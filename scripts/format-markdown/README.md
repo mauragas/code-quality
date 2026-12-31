@@ -34,14 +34,16 @@ Runs in seven steps:
 6. **`markdownlint` check** — reports any issues that still require manual attention
 7. **Learning structure validation** — fails the run if strict learning naming or landing-page conventions still do not match the repository rules after auto-fixes
 
-> **Specialized tool:** this `format-markdown/format-md.py` is the maintainer's
-> learning-repo formatter (Q&A renumbering, DP-420 split-file handling, strict
-> `learning/` structure). It is intentionally separate from the generic
-> consumer formatter synced via Track 2 (`shared/scripts/format-md.py`), which
-> has its own simpler pipeline. Fixes to shared table/fence handling are
-> applied to both; learning-specific rules live only here. DP-420 split
-> validation reports mismatches as warnings (partial drafts must not abort
-> the run); learning structure validation still fails the run.
+> **Specialized tool:** this formatter is the maintainer's learning-repo
+> formatter (Q&A renumbering, DP-420 split-file handling, strict `learning/`
+> structure). It is intentionally separate from the generic consumer
+> formatter synced via Track 2 (`shared/scripts/format-md.py`), which has
+> its own simpler pipeline. Fixes to shared table/fence handling are applied
+> to both; learning-specific rules live only here. DP-420 split validation
+> reports mismatches as warnings (partial drafts must not abort the run);
+> learning structure validation still fails the run. The tool is installable
+> as the `format-md` CLI (see Usage); the legacy
+> `python3 scripts/format-markdown/format-md.py` path still works through a shim.
 
 ## Requirements
 
@@ -70,8 +72,7 @@ If nvm warns about an incompatible `prefix` setting in `~/.npmrc`, run:
 nvm use --delete-prefix v<version>
 ```
 
-Set Node 24 LTS as the default for all new shells (quote the argument in zsh to
-prevent glob expansion):
+Set Node 24 LTS as the default for all new shells (quote the argument in zsh to prevent glob expansion):
 
 ```bash
 nvm alias default 'lts/*'
@@ -105,28 +106,26 @@ So a working `npm` installation is enough for the formatter to complete even whe
 
 ## Usage
 
-Run from anywhere inside the repository — the script auto-detects the repo root
-by looking for `.git` or `.markdownlint.json`:
+Install the CLI once, from the repository root of a code-quality clone:
 
 ```bash
-python3 format-markdown/format-md.py
+./scripts/format-markdown/install.sh
 ```
 
-Or pass an explicit path:
+`install.sh` prefers `pipx install --force` for an isolated application install and falls back to `python3 -m pip install --user --upgrade`. It is safe to rerun.
+
+Then run `format-md` from anywhere inside the target repository — the CLI auto-detects the repo root from the current directory by looking for `.git` or `.markdownlint.json`:
 
 ```bash
-python3 format-markdown/format-md.py /path/to/repo
+format-md
+format-md docs/guide.md
+format-md learning/security/01-security-and-authentication.md learning/testing/01-testing.md
 ```
 
 Or format only the `learning/` subtree (useful after content migrations into grouped path folders):
 
 ```bash
-python3 format-markdown/format-md.py learning
+format-md learning
 ```
 
-Or target specific Markdown files:
-
-```bash
-python3 format-markdown/format-md.py learning/security/01-security-and-authentication.md
-python3 format-markdown/format-md.py learning/security/01-security-and-authentication.md learning/testing/01-testing.md
-```
+The legacy script path keeps working with the same arguments (`python3 scripts/format-markdown/format-md.py ...`); it loads the installed implementation module `format_md.py` in this folder.

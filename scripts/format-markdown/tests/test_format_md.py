@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import importlib.util
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-SCRIPT_PATH = Path(__file__).resolve().parents[1] / 'format-md.py'
+SCRIPT_PATH = Path(__file__).resolve().parents[1] / 'format_md.py'
 MODULE_SPEC = importlib.util.spec_from_file_location('format_md', SCRIPT_PATH)
 assert MODULE_SPEC is not None and MODULE_SPEC.loader is not None
 format_md = importlib.util.module_from_spec(MODULE_SPEC)
@@ -596,6 +598,53 @@ class FormatMarkdownTests(unittest.TestCase):
 
                 with self.assertRaises(ValueError):
                     format_md.get_trusted_repo_markdown_path(outside_markdown, repo_root=repo_root)
+
+
+class FormatMarkdownPackagingTests(unittest.TestCase):
+    def test_console_entry_point_target_is_callable(self) -> None:
+        self.assertTrue(callable(format_md.main))
+
+    def test_pyproject_declares_format_md_console_script(self) -> None:
+        project_root = Path(__file__).resolve().parents[1]
+        pyproject_text = (project_root / 'pyproject.toml').read_text(encoding='utf-8')
+
+        self.assertIn('[project.scripts]', pyproject_text)
+        self.assertIn('format-md = "format_md:main"', pyproject_text)
+        self.assertIn('py-modules = ["format_md"]', pyproject_text)
+
+    def test_install_script_exists_is_executable_and_well_formed(self) -> None:
+        project_root = Path(__file__).resolve().parents[1]
+        install_script = project_root / 'install.sh'
+
+        self.assertTrue(install_script.is_file())
+        self.assertTrue(install_script.stat().st_mode & 0o111)
+        script_text = install_script.read_text(encoding='utf-8')
+        self.assertTrue(script_text.startswith('#!/usr/bin/env bash'))
+        self.assertIn('set -euo pipefail', script_text)
+
+    def test_install_script_passes_bash_syntax_check(self) -> None:
+        bash = shutil.which('bash')
+        if bash is None:
+            self.skipTest('bash is not available')
+        project_root = Path(__file__).resolve().parents[1]
+        install_script = project_root / 'install.sh'
+
+        result = subprocess.run([bash, '-n', str(install_script)], capture_output=True, text=True)
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_shim_loads_implementation_module(self) -> None:
+        project_root = Path(__file__).resolve().parents[1]
+        shim_path = project_root / 'format-md.py'
+        shim_spec = importlib.util.spec_from_file_location('format_md_shim', shim_path)
+        assert shim_spec is not None and shim_spec.loader is not None
+        shim = importlib.util.module_from_spec(shim_spec)
+        shim_spec.loader.exec_module(shim)
+
+        loaded = shim.load_format_md_module()
+
+        self.assertTrue(callable(loaded.main))
+        self.assertTrue(callable(loaded.align_table))
 
 
 if __name__ == '__main__':

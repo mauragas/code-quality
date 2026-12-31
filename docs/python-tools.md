@@ -1,30 +1,31 @@
 # Python tools reference
 
-All tooling is dependency-free Python 3.10+ (3.12 in CI). This page is the flag/exit-code reference for the scripts shipped from `shared/scripts/` and maintained in `scripts/` and `format-markdown/`.
+All tooling is dependency-free Python 3.10+ (3.12 in CI). This page is the flag/exit-code reference for the scripts shipped from `shared/scripts/` and maintained in `scripts/` (including the specialized formatter in `scripts/format-markdown/`, the `.editorconfig` installer in `scripts/init-editorconfig/`, and the sync tool in `scripts/sync-code-quality/`).
 
 ## Tool catalog
 
-| Tool                         | Source path                                          | Runs in consumers?  | Purpose                                   |
-| ---------------------------- | ---------------------------------------------------- | ------------------- | ----------------------------------------- |
-| `sync-code-quality.py`       | `scripts/` here; run from a clone                    | No (this repo only) | Track 2 pinned sync with lock file        |
-| `init-editorconfig.py`       | `scripts/` here; run from a clone                    | No                  | One-time `.editorconfig` template install |
-| `format-md.py` (generic)     | `shared/scripts/` → synced to `scripts/format-md.py` | Yes                 | Generic Markdown formatting + lint        |
-| `format-md.py` (specialized) | `format-markdown/`                                   | No                  | Learning-repo Q&A/DP-420 formatter        |
-| `check-coverage-summary.py`  | `shared/scripts/quality/` → synced                   | Yes (via workflow)  | Coverage policy gate                      |
-| `kilo_squad.py`              | `shared/scripts/agent/` → synced                     | Yes                 | Validate Kilo `.kilo/` surfaces           |
+| Tool                         | Source path                                                  | Runs in consumers? | Purpose                                   |
+| ---------------------------- | ------------------------------------------------------------ | ------------------ | ----------------------------------------- |
+| `sync-code-quality` (CLI)    | `scripts/sync-code-quality/` (pip-installable CLI)           | Installed manually | Track 2 pinned sync with lock file        |
+| `init-editorconfig` (CLI)    | `scripts/init-editorconfig/` (pip-installable CLI)           | Installed manually | One-time `.editorconfig` template install |
+| `format-md.py` (generic)     | `shared/scripts/` → synced to `scripts/format-md.py`         | Yes                | Generic Markdown formatting + lint        |
+| `format-md.py` (specialized) | `scripts/format-markdown/` (pip-installable `format-md` CLI) | Installed manually | Learning-repo Q&A/DP-420 formatter        |
+| `check-coverage-summary.py`  | `shared/scripts/quality/` → synced                           | Yes (via workflow) | Coverage policy gate                      |
+| `kilo_squad.py`              | `shared/scripts/agent/` → synced                             | Yes                | Validate Kilo `.kilo/` surfaces           |
 
-## sync-code-quality.py
+## sync-code-quality
+
+Installable as the `sync-code-quality` CLI (`./scripts/sync-code-quality/install.sh` from a code-quality clone); the legacy shim `python3 scripts/sync-code-quality/sync-code-quality.py` keeps working from a clone.
 
 ```bash
-python3 sync-code-quality.py [--ref TAG_OR_SHA] [--source PATH]
-                             [--dest PATH] [--check | --dry-run]
-                             [--force]
+sync-code-quality [--ref TAG_OR_SHA] [--source PATH]
+                  [--dest PATH] [--check | --dry-run] [--force]
 ```
 
 | Flag        | Meaning                                                                                                                                 |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | `--ref`     | Tag/SHA to sync from. Default: latest `v*` tag, else `HEAD`. An explicit ref against a git source is a pin: unreadable ref = hard error |
-| `--source`  | Source repo root (default: parent of the script’s folder)                                                                               |
+| `--source`  | Source repo root (default: auto-detect from a clone layout; required for the installed CLI)                                             |
 | `--dest`    | Consumer root (default: `~/.config/kilo`, `AGENTS.md` + `.kilo/**` only)                                                                |
 | `--check`   | Verify dest matches source; write nothing; exit 1 on drift                                                                              |
 | `--dry-run` | Print planned copies; write nothing                                                                                                     |
@@ -34,14 +35,15 @@ Exit codes: `0` success/check-pass, `1` drift under `--check`, `2` refused (loca
 
 Safety properties: manifest entries must be relative POSIX paths (no `..`, no backslashes); destinations resolving outside the dest root (including through symlinks) are refused; writes are atomic. Previously synced files that left the manifest are reported as orphans and never deleted.
 
-## init-editorconfig.py
+## init-editorconfig
+
+Installable as the `init-editorconfig` CLI (`./scripts/init-editorconfig/install.sh` from a code-quality clone); the legacy shim `python3 scripts/init-editorconfig/init-editorconfig.py` keeps working from a clone.
 
 ```bash
-python3 init-editorconfig.py [--source PATH] [--dest PATH]
-                             [--check | --dry-run]
+init-editorconfig [--source PATH] [--dest PATH] [--check | --dry-run]
 ```
 
-Installs `shared/templates/.editorconfig` only when no `.editorconfig` exists at the destination (exclusive create; an existing file is never overwritten). `--check` reports whether the installed file still matches the template (exit 1 when missing/different — consumer edits are expected to differ). `--dry-run` prints what would happen. Unwritable destinations are a clean one-line error (exit 1), never a traceback.
+Installs `shared/templates/.editorconfig` only when no `.editorconfig` exists at the destination (exclusive create; an existing file is never overwritten). Without `--source`, a clone layout is auto-detected above the executable; the installed CLI otherwise uses the template copy packaged with it, which a test keeps identical to `shared/templates/.editorconfig`. `--check` reports whether the installed file still matches the template (exit 1 when missing/different — consumer edits are expected to differ). `--dry-run` prints what would happen. Unwritable destinations are a clean one-line error (exit 1), never a traceback.
 
 ## The two format-md.py formatters
 
@@ -57,7 +59,7 @@ flowchart TD
         G5 --> G6["markdownlint check<br/>exit code propagates"]
         G3 -.-> W["warn: boxed ASCII diagrams<br/>should become Mermaid"]
     end
-    subgraph Special["Specialized (format-markdown/)"]
+    subgraph Special["Specialized (scripts/format-markdown/)"]
         S1["generic whitespace/table fixes"] --> S2["learning structure<br/>+ Q&A normalization"]
         S2 --> S3["DP-420 anchors<br/>(warnings, not aborts)"]
         S3 --> S4["markdownlint --fix + check"]
@@ -74,7 +76,7 @@ python3 scripts/format-md.py docs/guide.md   # specific files
 
 Repo-wide runs exclude `.git`, `node_modules`, `bin`, `obj`, `.venv`, and paths listed under `formatMdExcludePaths` in an optional `.code-quality.json`. Missing `markdownlint` is an error (exit 1), matching CI behavior.
 
-The specialized formatter lives at `format-markdown/format-md.py` with its own tests; use it only for the learning repository it was built for. DP-420 split validation there reports mismatches as warnings so partial drafts do not abort a run, while strict learning-structure validation still fails it.
+The specialized formatter is installable as the `format-md` CLI (`./scripts/format-markdown/install.sh` from a code-quality clone; implementation in `scripts/format-markdown/format_md.py`, legacy path `scripts/format-markdown/format-md.py` kept as a shim) and has its own tests; use it only for the learning repository it was built for. Run it with the working directory inside the target repository. DP-420 split validation there reports mismatches as warnings so partial drafts do not abort a run, while strict learning-structure validation still fails it. The `markdown-formatting` skill and the agent instructions require running `format-md` on every touched `.md` file, with the synced generic formatter as the Track 2 consumer exception.
 
 ## check-coverage-summary.py
 
