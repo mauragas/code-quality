@@ -14,12 +14,14 @@ Applies formatting rules that markdownlint --fix cannot handle:
 Then runs markdownlint --fix for all other auto-fixable rules,
 and reports any remaining issues that require manual attention.
 
-Usage:
-    python3 format-md.py
-    python3 format-md.py /path/to/repo
-    python3 format-md.py learning
-    python3 format-md.py learning/security/01-security-and-authentication.md
-    python3 format-md.py learning/security/01-security-and-authentication.md learning/testing/01-testing.md
+Usage (installed CLI, run with the working directory inside the target repo):
+    format-md
+    format-md learning
+    format-md learning/security/01-security-and-authentication.md
+
+Legacy script form (same behavior):
+    python3 scripts/format-markdown/format-md.py
+    python3 scripts/format-markdown/format-md.py learning/security/01-security-and-authentication.md
 """
 
 from __future__ import annotations

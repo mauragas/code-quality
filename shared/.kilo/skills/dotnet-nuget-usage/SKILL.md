@@ -42,7 +42,7 @@ Until a version is published, consume from a local feed like the sample (`sample
 
 ## Install .editorconfig once, then own it
 
-Run the one-time installer from a clone of code-quality (`python3 scripts/init-editorconfig.py --dest <consumer>`), or copy `shared/templates/.editorconfig` directly. It writes only when no `.editorconfig` exists and never overwrites afterwards. Local `.editorconfig` sections win over the shipped `.globalconfig` — that precedence is the supported override mechanism.
+Install the one-time CLI from a clone of code-quality (`./scripts/init-editorconfig/install.sh` once), then run `init-editorconfig --dest <consumer>`, or copy `shared/templates/.editorconfig` directly. It writes only when no `.editorconfig` exists and never overwrites afterwards. Local `.editorconfig` sections win over the shipped `.globalconfig` — that precedence is the supported override mechanism.
 
 ## Burn down diagnostics by rule ID
 

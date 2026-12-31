@@ -97,7 +97,9 @@ class CoverageGateTests(unittest.TestCase):
 
 
 KILO_SQUAD = REPO_ROOT / 'shared' / 'scripts' / 'agent' / 'kilo_squad.py'
-INIT_EDITORCONFIG = REPO_ROOT / 'scripts' / 'init-editorconfig.py'
+INIT_EDITORCONFIG = REPO_ROOT / 'scripts' / 'init-editorconfig' / 'init-editorconfig.py'
+PACKAGED_TEMPLATE = REPO_ROOT / 'scripts' / 'init-editorconfig' / 'init_editorconfig' / 'template.editorconfig'
+CANONICAL_TEMPLATE = REPO_ROOT / 'shared' / 'templates' / '.editorconfig'
 
 
 class KiloSquadTests(unittest.TestCase):
@@ -158,6 +160,9 @@ class InitEditorconfigTests(unittest.TestCase):
 
             check = self.run_init(dest, '--check')
             self.assertEqual(check.returncode, 0, check.stdout + check.stderr)
+
+    def test_packaged_template_matches_canonical_template(self) -> None:
+        self.assertEqual(PACKAGED_TEMPLATE.read_bytes(), CANONICAL_TEMPLATE.read_bytes())
 
     def test_dest_is_a_file_is_clean_error(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

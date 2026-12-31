@@ -48,8 +48,8 @@ jobs:
 
       - name: Test Python tooling
         run: |
-          python3 -m unittest discover -s format-markdown/tests
-          python3 -m unittest discover -s scripts -p "test_sync_code_quality.py"
+          python3 -m unittest discover -s scripts/format-markdown/tests
+          python3 -m unittest discover -s scripts/sync-code-quality/tests
           python3 -m unittest discover -s tests/python
 
   publish:

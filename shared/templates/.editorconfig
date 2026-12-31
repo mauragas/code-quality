@@ -1,5 +1,5 @@
 # Thin consumer .editorconfig template from Mauragas.CodeQuality.
-# Install once with scripts/init-editorconfig.py, then own this file:
+# Install once with the init-editorconfig CLI (./scripts/init-editorconfig/install.sh), then own this file:
 # formatting/naming/style options live here; analyzer severities ship in the
 # Mauragas.CodeQuality.Build package .globalconfig, and local sections below
 # (append your own) win over it.

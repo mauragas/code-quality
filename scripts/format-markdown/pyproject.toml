@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "format-markdown"
+version = "0.1.0"
+description = "Markdown formatter CLI: table alignment, learning Q&A structure, and a markdownlint pipeline"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = []
+
+[project.scripts]
+format-md = "format_md:main"
+
+[tool.setuptools]
+py-modules = ["format_md"]

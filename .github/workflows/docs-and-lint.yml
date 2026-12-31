@@ -19,9 +19,9 @@ permissions:
 
 jobs:
   docs-and-lint:
-# Copy of shared/workflows/docs-and-lint.yml — keep in sync when the
-# shipped reusable template changes.
-name: Docs and lint
+    # Copy of shared/workflows/docs-and-lint.yml — keep in sync when the
+    # shipped reusable template changes.
+    name: Docs and lint
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

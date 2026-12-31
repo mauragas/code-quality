@@ -1,44 +1,36 @@
 ---
 name: markdown-formatting
 description: >-
-  Format and lint Markdown with the synced generic formatter
-  (scripts/format-md.py) and the docs-and-lint workflow. Use
-  whenever creating or editing .md files, tables, or Mermaid
-  diagrams in a Track 2 consumer repo, or when CI reports
-  formatter or markdownlint failures on docs.
+  Format and lint Markdown with the installed format-md CLI
+  (pip-installable from scripts/format-markdown/) and the docs-and-lint
+  workflow. Use whenever creating or editing .md files, tables,
+  or Mermaid diagrams, or when CI reports formatter or
+  markdownlint failures on docs.
 ---
 
-# Markdown formatting — synced formatter pipeline
+# Markdown formatting — installed formatter CLI
 
-Use this when a task creates or edits Markdown in a repository that has received Track 2 synced assets. The committed form of every synced `.md` file is exactly what `scripts/format-md.py` produces; hand-wrapped prose will be rewritten by the formatter and then fail the CI stability check.
+Use this when a task creates or edits Markdown. Always run the installed `format-md` command on every touched `.md` file before finishing; hand-formatting will be rewritten by the formatter and then fail the CI stability check. The always-format rule also lives in `AGENTS.md` and in `.kilo/rules/instructions/documentation.instructions.md`.
 
-## The pipeline
-
-`scripts/format-md.py` (generic, synced to every consumer) runs:
-
-1. Whitespace-only lines become truly empty lines.
-2. Prose paragraphs and list items are unwrapped to single lines; explicit hard breaks (trailing two spaces or a trailing backslash) are preserved.
-3. Mermaid block labels are normalized (`\n` becomes `<br/>`, boxed branch markers become compact bullets) for supported diagram types.
-4. Table column separators are aligned vertically, using code-span/escape/link-aware pipe splitting.
-5. `markdownlint --fix`, then a markdownlint check whose exit code propagates. Missing `markdownlint` is an error (exit 1), matching CI.
-
-## Usage
+## Install and usage
 
 ```bash
-python3 scripts/format-md.py                  # whole repo
-python3 scripts/format-md.py docs/guide.md    # specific files
+./scripts/format-markdown/install.sh   # once, from a code-quality clone (prefers pipx, falls back to pip --user; safe to rerun)
+format-md docs/guide.md        # specific files
+format-md                      # whole repository
 ```
 
-Repo-wide runs exclude `.git`, `node_modules`, `bin`, `obj`, `.venv`, and venv roots. Individual files can be excluded via an optional `.code-quality.json` at the repo root: `{"formatMdExcludePaths": ["generated/…"]}`.
+Run `format-md` with the working directory inside the target repository.
 
 ## Guardrails
 
-- Do not hand-wrap paragraphs to 80 columns. Unwrapped single lines are the canonical form. If markdownlint reports MD013 on formatter output, the repo's `.markdownlint*` config is misaligned with the unwrap pipeline — fix the config (line-length) rather than rewrapping files the formatter will only unwrap again.
-- Boxed ASCII diagrams inside ```text fences are reported as warnings, not auto-fixed. Convert them to Mermaid (`flowchart` or `sequenceDiagram`) and replace the ASCII art.
-- The specialized formatter at `format-markdown/format-md.py` (Q&A structure, DP-420 anchors) belongs only to the learning repository it was built for. Consumers use the generic `scripts/format-md.py`.
-- This skill covers formatting mechanics only. The always-run gate — resolve every markdownlint finding in touched files, never claim lint-clean without running the check — lives in the `vscode-workflow` skill.
+- Do not hand-format Markdown to imitate the output. Edit the content, then run `format-md` and commit its result.
+- If markdownlint reports MD013 on formatter output, the repo's `.markdownlint*` config is misaligned with the formatter — fix the config (line-length) rather than rewrapping files.
+- Boxed ASCII diagrams inside ```text fences are not auto-fixed by the generic pipeline. Convert them to Mermaid (`flowchart` or `sequenceDiagram`) and replace the ASCII art.
+- The installed `format-md` CLI is the formatter in every repository that uses this skill. Do not invoke a repository-local formatter script instead. Repo-wide runs exclude `.git`, `node_modules`, `bin`, `obj`, `.venv`, and venv roots.
+- This skill covers formatting mechanics. The always-run gate — resolve every markdownlint finding in touched files, never claim lint-clean without running the check — lives in the `vscode-workflow` skill and in `AGENTS.md`.
 
 ## Verify
 
-- Run `python3 scripts/format-md.py <touched files>` twice: the second run must report no changes (idempotent), which is what the `docs-and-lint` workflow enforces with `git diff --exit-code` after formatting.
+- Check the `format-md` output and exit code. Fix every error it reports and rerun until the run is clean. Run `format-md <touched files>` twice: the second run must report no changes (idempotent).
 - Run markdownlint under the repo's own config and resolve all findings; report pre-existing findings explicitly instead of claiming clean.

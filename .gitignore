@@ -12,3 +12,20 @@ __pycache__/
 *.snupkg
 coverage-report/
 .vs/
+build/
+dist/
+*.egg-info/
+.venv/
+node_modules/
+
+# Secrets and local state — never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+id_rsa*
+id_ed25519*
+.code-quality.lock

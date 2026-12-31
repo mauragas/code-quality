@@ -9,9 +9,17 @@ A destination file that differs from the content recorded in the lock file
 counts as a local modification. Sync refuses to overwrite locally modified
 files (exit 2, listing them) unless ``--force`` is given.
 
-Usage:
-    python3 sync-code-quality.py [--ref TAG_OR_SHA] [--source PATH]
-                                 [--dest PATH] [--check] [--dry-run] [--force]
+Usage (installed CLI):
+    sync-code-quality [--ref TAG_OR_SHA] [--source PATH]
+                      [--dest PATH] [--check] [--dry-run] [--force]
+
+Legacy script form (same behavior):
+    python3 scripts/sync-code-quality/sync-code-quality.py [--ref TAG_OR_SHA] [--source PATH]
+                                                           [--dest PATH] [--check] [--dry-run] [--force]
+
+Without ``--source``, the source repository root is auto-detected from a
+clone layout above this file. The installed CLI has no clone layout, so
+pass ``--source`` explicitly there.
 """
 
 from __future__ import annotations
@@ -58,6 +66,14 @@ def run_git(source_root: Path, *arguments: str) -> str | None:
     if result.returncode != 0:
         return None
     return result.stdout.strip()
+
+
+def resolve_default_source_root() -> Path | None:
+    """Return the repository root above this file, or None outside a clone."""
+    for parent in Path(__file__).resolve().parents:
+        if (parent / MANIFEST_RELATIVE_PATH).is_file():
+            return parent
+    return None
 
 
 def resolve_default_ref(source_root: Path) -> str:
@@ -280,7 +296,7 @@ def main(argv: list[str] | None = None) -> int:
         help="tag or SHA in the source repo (default: latest v* tag, else HEAD)")
     parser.add_argument(
         "--source", type=Path, default=None,
-        help="source repository root (default: parent of this script's folder)")
+        help="source repository root (default: auto-detect from a clone layout; required for the installed CLI)")
     parser.add_argument(
         "--dest", type=Path, default=None,
         help="consumer repository root "
@@ -300,11 +316,18 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.force and (arguments.check or arguments.dry_run):
         parser.error("--force cannot be combined with --check or --dry-run")
 
-    source_root = (
-        arguments.source.resolve()
-        if arguments.source is not None
-        else Path(__file__).resolve().parents[1]
-    )
+    if arguments.source is not None:
+        source_root = arguments.source.resolve()
+    else:
+        detected_source_root = resolve_default_source_root()
+        if detected_source_root is None:
+            print(
+                "error: could not auto-detect the source repository "
+                "(no shared/sync-manifest.txt found above this script); pass --source PATH",
+                file=sys.stderr,
+            )
+            return 2
+        source_root = detected_source_root
     # Default destination is the global Kilo config directory, so a bare
     # run refreshes the maintainer's own Kilo installation (~/.config/kilo)
     # instead of dumping assets into whatever CWD the caller happens to be
