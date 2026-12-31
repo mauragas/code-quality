@@ -5,6 +5,15 @@ AGENTS.md
 .kilo/command/audit-pr-change.md
 .kilo/command/audit-staged-change.md
 .kilo/command/generate-commit-message.md
+.kilo/agent/architect.md
+.kilo/agent/debugger.md
+.kilo/agent/developer.md
+.kilo/agent/planner.md
+.kilo/agent/researcher.md
+.kilo/agent/reviewer.md
+.kilo/agent/tester.md
+.kilo/agent/troubleshooter.md
+.kilo/agent/writer.md
 .kilo/skills/address-pr-comments/SKILL.md
 .kilo/skills/clean-architecture-check/SKILL.md
 .kilo/skills/code-quality-sync/SKILL.md
@@ -15,6 +24,7 @@ AGENTS.md
 .kilo/skills/dotnet-nuget-usage/SKILL.md
 .kilo/skills/dotnet-test/SKILL.md
 .kilo/skills/explaining-with-diagrams/SKILL.md
+.kilo/skills/git-branching/SKILL.md
 .kilo/skills/kilo-browser-automation/SKILL.md
 .kilo/skills/markdown-formatting/SKILL.md
 .kilo/skills/mandatory-completion/SKILL.md

@@ -6,7 +6,11 @@ Generic validator: it checks the surfaces that are present (agents under
 ``.kilo/skills/``) structurally, and fails when legacy Copilot surfaces
 reappear under ``.github/``. It does not require one product's command,
 skill, or instruction names, and it does not require policy files to carry
-one product's wording.
+one product's wording. A repo with no local ``.kilo/`` surfaces (generic
+assets live only in the global Kilo config, synced from the shared tree)
+falls back to ``~/.config/kilo/skills`` (override with
+``KILO_GLOBAL_CONFIG_DIR``) instead of failing on a missing local skills
+directory.
 
 Usage:
     python3 scripts/agent/kilo_squad.py [--repo-root PATH] [PATH]
@@ -119,6 +123,19 @@ def read_frontmatter(path: Path) -> dict[str, str]:
     return entries
 
 
+def global_kilo_root() -> Path | None:
+    """Return the global Kilo config root when it carries a skills surface.
+
+    ``KILO_GLOBAL_CONFIG_DIR`` overrides the default ``~/.config/kilo``
+    (tests point it at a fake global tree). Returns ``None`` when no
+    global skills directory exists, so validation keeps failing on a
+    genuinely missing skills surface.
+    """
+    override = os.environ.get("KILO_GLOBAL_CONFIG_DIR", "")
+    root = Path(override).expanduser() if override.strip() else Path.home() / ".config" / "kilo"
+    return root if (root / "skills").is_dir() else None
+
+
 def resolve_flow(intent: str) -> dict[str, str]:
     """Return the routing entry for an intent such as ``plan`` or ``verify``."""
     try:
@@ -146,11 +163,23 @@ def validate_repo(
             issues.append(f"legacy Copilot surface must not exist (converted to .kilo): {legacy}")
 
     # Surfaces live under <root>/.kilo in consumers and under
-    # <root>/shared/.kilo in this source repo; support both layouts.
+    # <root>/shared/.kilo in this source repo; support both layouts. A
+    # global-only consumer has no local .kilo surfaces at all: fall back
+    # to the global Kilo config directory (~/.config/kilo, overridable
+    # via KILO_GLOBAL_CONFIG_DIR) rather than failing.
     kilo_root = repo_root / ".kilo"
     if not (kilo_root / "skills").is_dir() and (repo_root / "shared" / ".kilo" / "skills").is_dir():
         kilo_root = repo_root / "shared" / ".kilo"
-    kilo_label = kilo_root.relative_to(repo_root).as_posix() if kilo_root != repo_root / ".kilo" else ".kilo"
+    if not (kilo_root / "skills").is_dir():
+        global_root = global_kilo_root()
+        if global_root is not None:
+            kilo_root = global_root
+    try:
+        kilo_label = kilo_root.relative_to(repo_root).as_posix()
+    except ValueError:
+        kilo_label = str(kilo_root)
+    if kilo_root == repo_root / ".kilo":
+        kilo_label = ".kilo"
 
     agent_dir = kilo_root / "agent"
     if agent_dir.exists():
