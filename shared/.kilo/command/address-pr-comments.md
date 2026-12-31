@@ -1,5 +1,6 @@
 ---
 description: "Address unresolved PR review comments. Use when fixing active pull request feedback, assessing whether comments are valid, or reading unresolved threads through the GitHub pull request integration."
+agent: reviewer
 ---
 
 # Address PR Comments

@@ -1,5 +1,6 @@
 ---
 description: "Audit a pull request change using the canonical audit rubric in audit-current-repository, with PR tooling for metadata only."
+agent: reviewer
 ---
 
 # Audit PR Change

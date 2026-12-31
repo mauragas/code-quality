@@ -1,5 +1,6 @@
 ---
 description: "Generate a copy-paste-ready commit message for staged changes from the current chat session model, bypassing the built-in SCM generate-commit-message 30-second timeout."
+agent: developer
 ---
 
 # Generate Commit Message

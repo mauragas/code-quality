@@ -1,5 +1,6 @@
 ---
 description: "Audit a local branch change against the base branch using the canonical audit rubric in audit-current-repository."
+agent: reviewer
 ---
 
 # Audit Local Change

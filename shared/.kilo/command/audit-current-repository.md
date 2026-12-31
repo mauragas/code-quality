@@ -1,5 +1,6 @@
 ---
 description: "Audit the current repository code on disk (not a branch/PR diff) for correctness, architecture, data durability, security, tests, and docs, using the canonical audit rubric."
+agent: reviewer
 ---
 
 # Audit Current Repository

@@ -1,5 +1,6 @@
 ---
 description: "Audit only staged git changes using the canonical audit rubric in audit-current-repository."
+agent: reviewer
 ---
 
 # Audit Staged Change
