@@ -5,11 +5,13 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SHARED_FORMAT_MD = REPO_ROOT / 'shared' / 'scripts' / 'format-md.py'
@@ -136,6 +138,31 @@ class KiloSquadTests(unittest.TestCase):
             self.assertTrue(kilo_squad.validate_repo(root))
             self.assertEqual(
                 kilo_squad.validate_repo(root, approved_agents=['specialist']), [])
+
+    def test_global_only_repo_validates_against_global_skills(self) -> None:
+        kilo_squad = load_module('kilo_squad_global', KILO_SQUAD)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / 'repo'
+            root.mkdir()
+            global_root = Path(temp_dir) / 'global-kilo'
+            skills = global_root / 'skills' / 'demo'
+            skills.mkdir(parents=True)
+            (skills / 'SKILL.md').write_text(
+                '---\nname: demo\ndescription: Demo skill\n---\n', encoding='utf-8')
+            with mock.patch.dict(os.environ, {'KILO_GLOBAL_CONFIG_DIR': str(global_root)}):
+                issues = kilo_squad.validate_repo(root)
+        self.assertEqual(issues, [])
+
+    def test_missing_skills_everywhere_still_fails(self) -> None:
+        kilo_squad = load_module('kilo_squad_none', KILO_SQUAD)
+        with tempfile.TemporaryDirectory() as temp_dir:
+            root = Path(temp_dir) / 'repo'
+            root.mkdir()
+            global_root = Path(temp_dir) / 'global-kilo'
+            global_root.mkdir()
+            with mock.patch.dict(os.environ, {'KILO_GLOBAL_CONFIG_DIR': str(global_root)}):
+                issues = kilo_squad.validate_repo(root)
+        self.assertTrue(any('missing Kilo skills directory' in issue for issue in issues))
 
 
 class InitEditorconfigTests(unittest.TestCase):

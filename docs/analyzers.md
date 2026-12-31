@@ -6,12 +6,12 @@ All default to **Warning**. Requires a Roslyn 5.12+ host
 (`src/Mauragas.CodeQuality.Analyzers/README.md`) is the short
 version of this page; this page adds examples.
 
-| ID | Rule | Opt-in? | Code fix? |
-| --- | --- | --- | --- |
-| MCQ001 | Standard member layout | No | Yes (barrier-aware) |
-| MCQ002 | No explicit `throw` outside allowlisted boundaries | Yes | No |
-| MCQ003 | No `ThrowIf*` helpers outside allowlisted boundaries | Yes | No |
-| MCQ004 | Nullable suppression `!` needs a rationale | No | No |
+| ID     | Rule                                                 | Opt-in? | Code fix?           |
+| ------ | ---------------------------------------------------- | ------- | ------------------- |
+| MCQ001 | Standard member layout                               | No      | Yes (barrier-aware) |
+| MCQ002 | No explicit `throw` outside allowlisted boundaries   | Yes     | No                  |
+| MCQ003 | No `ThrowIf*` helpers outside allowlisted boundaries | Yes     | No                  |
+| MCQ004 | Nullable suppression `!` needs a rationale           | No      | No                  |
 
 ## MCQ001 — Standard member layout
 

@@ -4,12 +4,12 @@ Custom Roslyn analyzers for .NET codebases. MIT licensed. See the repository REA
 full adoption guide. Requires a Roslyn 5.12+ compiler host (.NET 11 SDK / current
 Visual Studio); older hosts cannot load these analyzers.
 
-| ID     | Rule | Default |
-| ------ | ---- | ------- |
-| MCQ001 | Members follow the standard layout (see below). Includes a code fix. | Warning |
-| MCQ002 | No explicit `throw` outside allowlisted boundaries. Opt-in: **inactive until a `*.codequality.txt` allowlist file is supplied**. | Warning when opted in |
+| ID     | Rule                                                                                                                                                                                | Default               |
+| ------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| MCQ001 | Members follow the standard layout (see below). Includes a code fix.                                                                                                                | Warning               |
+| MCQ002 | No explicit `throw` outside allowlisted boundaries. Opt-in: **inactive until a `*.codequality.txt` allowlist file is supplied**.                                                    | Warning when opted in |
 | MCQ003 | No `ArgumentException.ThrowIf*` helpers (incl. `ArgumentNullException.ThrowIfNull`, plus `ObjectDisposedException.ThrowIf`) outside allowlisted boundaries. Opt-in, same allowlist. | Warning when opted in |
-| MCQ004 | Nullable suppression (`!`) requires a nearby rationale comment (including a documentation comment), or a semantically verified Blazor framework-boundary attribute. | Warning |
+| MCQ004 | Nullable suppression (`!`) requires a nearby rationale comment (including a documentation comment), or a semantically verified Blazor framework-boundary attribute.                 | Warning               |
 
 ## MCQ001 Member layout
 

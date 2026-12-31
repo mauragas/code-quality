@@ -1,6 +1,5 @@
 # Sample consumer proof
 
-
 `ConsumerProof/` is a minimal classlib that consumes `Mauragas.CodeQuality.Build` 0.1.0 from
 the local feed (`../local-feed`, see its `nuget.config`). It is proof, not shipped product.
 
