@@ -202,6 +202,11 @@ python3 scripts/sync-code-quality.py \
     --dest /path/to/consumer --ref v0.1.0 --check
 ```
 
+Omitting `--dest` targets the global Kilo config directory
+(`~/.config/kilo`, with the leading `.kilo/` stripped so skills land
+at `~/.config/kilo/skills/…`) — that refreshes the maintainer's own
+installation. Consumer syncs pass `--dest` explicitly, as above.
+
 What sync guarantees:
 
 - **Pinned content.** With an explicit `--ref` (or a resolved

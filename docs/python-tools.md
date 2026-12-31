@@ -28,7 +28,7 @@ python3 sync-code-quality.py [--ref TAG_OR_SHA] [--source PATH]
 | --- | --- |
 | `--ref` | Tag/SHA to sync from. Default: latest `v*` tag, else `HEAD`. An explicit ref against a git source is a pin: unreadable ref = hard error |
 | `--source` | Source repo root (default: parent of the script’s folder) |
-| `--dest` | Consumer root (default: current directory) |
+| `--dest` | Consumer root (default: `~/.config/kilo`) |
 | `--check` | Verify dest matches source; write nothing; exit 1 on drift |
 | `--dry-run` | Print planned copies; write nothing |
 | `--force` | Overwrite locally modified files (cannot combine with `--check`/`--dry-run`) |
