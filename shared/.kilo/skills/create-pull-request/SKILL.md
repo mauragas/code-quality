@@ -85,15 +85,17 @@ If any critical information is missing, ask the user:
 
 ### Required Information
 
-1. **Related Issue Number**: Look for patterns like `#123`, `fixes #123`, or `closes #123` in commit messages
+1. **Related Issue Number (optional)**: Include it only when a related issue exists. Look for patterns like `#123`, `fixes #123`, or `closes #123` in commit messages and the branch name (e.g., `fix/issue-123`). If no related issue exists, skip it — do not block the PR on a missing issue number.
 2. **Description**: What problem does this solve? Why were these changes made?
 3. **Type of Change**: Bug fix, new feature, breaking change, refactor, cosmetic, documentation, or workflow
 4. **Test Procedure**: How was this tested? What could break?
 
 ### Example clarifying question
 
-If the issue number is not found:
-> I couldn't find a related issue number in the commit messages or branch name. What GitHub issue does this PR address? (Enter the issue number, e.g., "123" or "N/A" for small fixes)
+If the changes clearly address a tracked issue but no number can be inferred:
+> I couldn't find a related issue number in the commit messages or branch name. What GitHub issue does this PR address? If there is no related issue, say so and I will proceed without one.
+
+If no related issue is expected (small fix, chore, documentation), do not ask. Proceed without an issue number.
 
 ## Git Best Practices
 
@@ -142,7 +144,7 @@ git push origin HEAD --force-with-lease
 
 When filling out the template:
 
-- Replace `#XXXX` with the actual issue number, or keep as `#XXXX` if no issue exists (for small fixes)
+- Replace `#XXXX` with the actual issue number only when a related issue exists. If no issue exists, keep the `#XXXX` placeholder or remove the line if the template allows it — never invent a number.
 - Fill in all sections with relevant information gathered from commits and context
 - Mark the appropriate "Type of Change" checkbox(es)
 - Complete the "Pre-flight Checklist" items that apply
@@ -212,7 +214,7 @@ Before finalizing, ensure:
 - [ ] Working directory is clean
 - [ ] All commits are pushed
 - [ ] Branch is up-to-date with base branch
-- [ ] Related issue number is identified, or placeholder is used
+- [ ] Related issue number is included when a related issue exists, otherwise omitted or left as the template placeholder
 - [ ] PR description follows the template exactly
 - [ ] Appropriate type of change is selected
 - [ ] Pre-flight checklist items are addressed
