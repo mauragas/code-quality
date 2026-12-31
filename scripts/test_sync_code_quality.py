@@ -236,12 +236,19 @@ class SyncCodeQualityTests(unittest.TestCase):
             text=True,
         )
 
-        # Assert: assets land under ~/.config/kilo with the leading .kilo/
-        # stripped (skills/… not .kilo/skills/…), lock beside them, and
-        # nothing is dumped into the CWD (scripts/) or the source root.
+        # Assert: AGENTS.md and .kilo/ assets land under ~/.config/kilo with
+        # the leading .kilo/ stripped (skills/… not .kilo/skills/…), lock
+        # beside them, consumer tooling (scripts/…) is filtered out of global
+        # mode, and nothing is dumped into the CWD (scripts/) or source root.
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         global_root = fake_home / ".config" / "kilo"
         for relative_path, content in SOURCE_FILES.items():
+            if relative_path != "AGENTS.md" and not relative_path.startswith(".kilo/"):
+                self.assertFalse(
+                    (global_root / relative_path).exists(),
+                    f"global mode must filter out {relative_path}",
+                )
+                continue
             dest_relative = relative_path.removeprefix(".kilo/")
             synced_file = global_root / dest_relative
             self.assertTrue(synced_file.exists(), relative_path)

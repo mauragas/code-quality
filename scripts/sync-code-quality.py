@@ -284,7 +284,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--dest", type=Path, default=None,
         help="consumer repository root "
-        "(default: global Kilo config directory ~/.config/kilo)")
+        "(default: global Kilo config directory ~/.config/kilo, "
+        "AGENTS.md and .kilo/ assets only)")
     mode_group = parser.add_mutually_exclusive_group()
     mode_group.add_argument(
         "--check", action="store_true",
@@ -349,6 +350,22 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         source_contents[relative_path] = content
         source_modes[relative_path] = read_source_mode(source_root, ref, source_rel)
+
+    if global_dest:
+        # Global mode refreshes only what Kilo loads from the global config
+        # directory: AGENTS.md and the .kilo/ asset tree (skills, commands,
+        # rules). Consumer tooling under scripts/, workflows/, etc. belongs
+        # in consumer repos via an explicit --dest, not in ~/.config/kilo.
+        source_contents = {
+            relative_path: content
+            for relative_path, content in source_contents.items()
+            if relative_path == "AGENTS.md" or relative_path.startswith(".kilo/")
+        }
+        source_modes = {
+            relative_path: mode
+            for relative_path, mode in source_modes.items()
+            if relative_path in source_contents
+        }
 
     # Files recorded in an earlier lock but no longer in the manifest are
     # orphans: they are left untouched but reported, since sync never deletes.

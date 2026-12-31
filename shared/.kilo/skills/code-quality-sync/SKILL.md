@@ -36,7 +36,7 @@ Guarantees:
 
 ## Bare-run default: global Kilo config
 
-Omitting `--dest` updates the global Kilo config directory (`~/.config/kilo`) instead of the caller's CWD, stripping the leading `.kilo/` segment so skills land at `~/.config/kilo/skills/…` where Kilo discovers them. That refreshes the maintainer's own installation. Consumers syncing into their repo always pass `--dest` explicitly. An explicit `--dest ~/.config/kilo` keeps consumer semantics (full `.kilo/` nesting); only the omitted-`--dest` default uses global mode.
+Omitting `--dest` updates the global Kilo config directory (`~/.config/kilo`) instead of the caller's CWD, stripping the leading `.kilo/` segment so skills land at `~/.config/kilo/skills/…` where Kilo discovers them. Global mode syncs only `AGENTS.md` and `.kilo/**` assets — consumer tooling (`scripts/`, `workflows/`, …) belongs in consumer repos via explicit `--dest`. That refreshes the maintainer's own installation. Consumers syncing into their repo always pass `--dest` explicitly. An explicit `--dest ~/.config/kilo` keeps consumer semantics (full `.kilo/` nesting, full manifest); only the omitted-`--dest` default uses global mode.
 
 ## Upgrading a consumer
 

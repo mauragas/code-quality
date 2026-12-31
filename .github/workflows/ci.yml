@@ -14,6 +14,14 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  docs-and-lint:
+    name: Docs and lint
+    permissions:
+      contents: read
+    uses: ./.github/workflows/docs-and-lint.yml
+    with:
+      format-script: shared/scripts/format-md.py
+
   test:
     name: Test and pack
     runs-on: ubuntu-latest
