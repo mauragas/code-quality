@@ -5,7 +5,7 @@ applyTo: "**/*.sh"
 
 # Bash script guidelines
 
-> Generalized from the mauragas.github.io Copilot instruction file of the same name. When that surface changes, re-generalize here deliberately — the two copies are maintained separately afterwards.
+> Generalized from a personal Copilot instruction file of the same name. When that surface changes, re-generalize here deliberately — the two copies are maintained separately afterwards.
 
 ## Baseline safety
 
