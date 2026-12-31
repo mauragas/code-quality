@@ -3,6 +3,8 @@
 
 import hashlib
 import json
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -14,8 +16,40 @@ SYNC_SCRIPT = Path(__file__).resolve().parent / "sync-code-quality.py"
 LOCK_FILE_NAME = ".code-quality.lock"
 
 SOURCE_FILES = {
+    "AGENTS.md": "# Global instructions\n",
     "scripts/format-md.py": "#!/usr/bin/env python3\n# fake formatter\n",
     ".kilo/skills/coding-architecture-conventions/SKILL.md": "# Conventions\n",
+    ".kilo/skills/vscode-workflow/SKILL.md": "# VS Code workflow\n",
+    ".kilo/skills/markdown-formatting/SKILL.md": "# Markdown formatting\n",
+    ".kilo/skills/dotnet-nuget-usage/SKILL.md": "# NuGet usage\n",
+    ".kilo/skills/code-quality-sync/SKILL.md": "# Code-quality sync\n",
+    ".kilo/skills/address-pr-comments/SKILL.md": "# Address PR comments\n",
+    ".kilo/skills/clean-architecture-check/SKILL.md": "# Clean Architecture check\n",
+    ".kilo/skills/create-pull-request/SKILL.md": "# Create pull request\n",
+    ".kilo/skills/data-isolation-check/SKILL.md": "# Data isolation check\n",
+    ".kilo/skills/kilo-browser-automation/SKILL.md": "# Kilo browser automation\n",
+    ".kilo/skills/manual-gui-testing/SKILL.md": "# Manual GUI testing\n",
+    ".kilo/skills/memory-maintenance/SKILL.md": "# Memory maintenance\n",
+    ".kilo/skills/system-map/SKILL.md": "# System map\n",
+    ".kilo/skills/troubleshooting/SKILL.md": "# Troubleshooting\n",
+    ".kilo/skills/muse-image-generation/SKILL.md": "# Muse Image generation\n",
+    ".kilo/skills/verify-before-fix/SKILL.md": "# Verify before fix\n",
+    ".kilo/skills/tdd-change/SKILL.md": "# TDD change\n",
+    ".kilo/skills/mandatory-completion/SKILL.md": "# Mandatory completion\n",
+    ".kilo/skills/research-before-building/SKILL.md": "# Research before building\n",
+    ".kilo/skills/explaining-with-diagrams/SKILL.md": "# Explaining with diagrams\n",
+    ".kilo/rules/instructions/bash.instructions.md": "# Bash instructions\n",
+    ".kilo/rules/instructions/python.instructions.md": "# Python instructions\n",
+    ".kilo/command/address-pr-comments.md": "# Address PR comments command\n",
+    ".kilo/command/audit-current-repository.md": "# Audit current repository\n",
+    ".kilo/command/audit-local-change.md": "# Audit local change\n",
+    ".kilo/command/audit-pr-change.md": "# Audit PR change\n",
+    ".kilo/command/audit-staged-change.md": "# Audit staged change\n",
+    ".kilo/command/generate-commit-message.md": "# Generate commit message\n",
+    ".kilo/rules/instructions/csharp.instructions.md": "# C# instructions\n",
+    ".kilo/rules/instructions/documentation.instructions.md": "# Documentation instructions\n",
+    ".kilo/rules/instructions/dotnet-performance.instructions.md": "# .NET performance\n",
+    ".kilo/rules/instructions/security.instructions.md": "# Security instructions\n",
     "scripts/quality/coverage-policy.json": '{"overall": {}}\n',
 }
 
@@ -182,6 +216,48 @@ class SyncCodeQualityTests(unittest.TestCase):
         result = run_sync(self.source, self.dest, "--ref", "v9.9.9-nonexistent")
         self.assertEqual(result.returncode, 2, result.stdout + result.stderr)
         self.assertEqual(list(self.dest.iterdir()), [])
+
+    def test_bare_run_updates_global_kilo_config(self) -> None:
+        # Arrange: the sync script copied into the fake source at scripts/
+        # (its real layout), a fake HOME, and a bare run from inside
+        # scripts/ with no --dest and no --source.
+        script_in_source = self.source / "scripts" / "sync-code-quality.py"
+        script_in_source.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(SYNC_SCRIPT, script_in_source)
+        fake_home = Path(self.temp_dir.name) / "home"
+        env = {**os.environ, "HOME": str(fake_home)}
+
+        # Act
+        result = subprocess.run(
+            [sys.executable, str(script_in_source)],
+            cwd=script_in_source.parent,
+            env=env,
+            capture_output=True,
+            text=True,
+        )
+
+        # Assert: AGENTS.md and .kilo/ assets land under ~/.config/kilo with
+        # the leading .kilo/ stripped (skills/… not .kilo/skills/…), lock
+        # beside them, consumer tooling (scripts/…) is filtered out of global
+        # mode, and nothing is dumped into the CWD (scripts/) or source root.
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        global_root = fake_home / ".config" / "kilo"
+        for relative_path, content in SOURCE_FILES.items():
+            if relative_path != "AGENTS.md" and not relative_path.startswith(".kilo/"):
+                self.assertFalse(
+                    (global_root / relative_path).exists(),
+                    f"global mode must filter out {relative_path}",
+                )
+                continue
+            dest_relative = relative_path.removeprefix(".kilo/")
+            synced_file = global_root / dest_relative
+            self.assertTrue(synced_file.exists(), relative_path)
+            self.assertEqual(synced_file.read_text(encoding="utf-8"), content)
+        self.assertTrue((global_root / LOCK_FILE_NAME).is_file())
+        self.assertFalse((global_root / ".kilo").exists())
+        self.assertFalse((script_in_source.parent / ".kilo").exists())
+        self.assertFalse((script_in_source.parent / "scripts").exists())
+        self.assertFalse((self.source / "skills").exists())
 
     def test_dry_run_writes_nothing(self) -> None:
         # Arrange: empty dest from setUp.

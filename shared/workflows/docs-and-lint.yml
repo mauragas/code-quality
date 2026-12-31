@@ -8,6 +8,11 @@ on:
         type: string
         required: false
         default: ""
+      format-script:
+        description: Path to the generic Markdown formatter. Defaults to the synced consumer location; this repo itself passes shared/scripts/format-md.py.
+        type: string
+        required: false
+        default: "scripts/format-md.py"
 
 permissions:
   contents: read
@@ -34,6 +39,7 @@ jobs:
       - name: Format and lint changed Markdown files
         env:
           BASE_REF_INPUT: ${{ inputs.base-ref }}
+          FORMAT_SCRIPT: ${{ inputs.format-script }}
           PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           base_ref="${BASE_REF_INPUT:-${PR_BASE_SHA:-HEAD~1}}"
@@ -49,9 +55,9 @@ jobs:
             exit 0
           fi
           printf 'Changed Markdown files:\n%s\n' "${changed_markdown_files[@]}"
-          python3 scripts/format-md.py "${changed_markdown_files[@]}"
+          python3 "${FORMAT_SCRIPT}" "${changed_markdown_files[@]}"
           markdownlint "${changed_markdown_files[@]}"
           if ! git diff --exit-code -- "${changed_markdown_files[@]}"; then
-            echo "Formatter changes are not committed; run scripts/format-md.py locally and commit the result." >&2
+            echo "Formatter changes are not committed; run ${FORMAT_SCRIPT} locally and commit the result." >&2
             exit 1
           fi

@@ -27,6 +27,22 @@ from pathlib import Path, PurePosixPath
 
 LOCK_FILE_NAME = ".code-quality.lock"
 MANIFEST_RELATIVE_PATH = "shared/sync-manifest.txt"
+GLOBAL_KILO_CONFIG_RELATIVE_PATH = Path(".config") / "kilo"
+
+
+def dest_relative_path(relative_path: str, *, global_dest: bool) -> str:
+    """Map a manifest path to its path under the destination root.
+
+    Consumer destinations (explicit ``--dest``) mirror the ``shared/``
+    layout, so ``.kilo/skills/x/SKILL.md`` lands at ``<dest>/.kilo/skills/…``.
+    The default destination is the global Kilo config directory
+    (``~/.config/kilo``), which itself plays the role of a ``.kilo``
+    directory — there the leading ``.kilo/`` segment is stripped so skills
+    land at ``~/.config/kilo/skills/…``, where Kilo discovers them.
+    """
+    if global_dest:
+        return relative_path.removeprefix(".kilo/")
+    return relative_path
 
 
 def run_git(source_root: Path, *arguments: str) -> str | None:
@@ -171,6 +187,8 @@ def find_local_modifications(
     dest_root: Path,
     locked_hashes: dict[str, str],
     source_contents: dict[str, bytes],
+    *,
+    global_dest: bool = False,
 ) -> list[str]:
     """Return synced paths whose destination content has local modifications.
 
@@ -181,7 +199,7 @@ def find_local_modifications(
     """
     conflicts = []
     for relative_path, source_content in source_contents.items():
-        dest_file = dest_root / relative_path
+        dest_file = dest_root / dest_relative_path(relative_path, global_dest=global_dest)
         if dest_file.is_symlink():
             conflicts.append(relative_path)
             continue
@@ -221,9 +239,12 @@ def write_synced_file(
     relative_path: str,
     content: bytes,
     mode: int | None = None,
+    *,
+    global_dest: bool = False,
 ) -> None:
     """Write one synced file atomically, preserving the source file mode."""
-    dest_file = resolve_dest_file(dest_root, relative_path)
+    dest_file = resolve_dest_file(
+        dest_root, dest_relative_path(relative_path, global_dest=global_dest))
     dest_file.parent.mkdir(parents=True, exist_ok=True)
     if mode is None:
         mode = read_source_mode(source_root, "HEAD", f"shared/{relative_path}")
@@ -240,11 +261,13 @@ def write_synced_file(
 def check_dest_matches_source(
     dest_root: Path,
     source_contents: dict[str, bytes],
+    *,
+    global_dest: bool = False,
 ) -> list[str]:
     """Return drifted paths whose destination content differs from the source."""
     drift = []
     for relative_path, source_content in source_contents.items():
-        dest_file = dest_root / relative_path
+        dest_file = dest_root / dest_relative_path(relative_path, global_dest=global_dest)
         if dest_file.is_symlink() or not dest_file.is_file() or dest_file.read_bytes() != source_content:
             drift.append(relative_path)
     return drift
@@ -260,7 +283,9 @@ def main(argv: list[str] | None = None) -> int:
         help="source repository root (default: parent of this script's folder)")
     parser.add_argument(
         "--dest", type=Path, default=None,
-        help="consumer repository root (default: current directory)")
+        help="consumer repository root "
+        "(default: global Kilo config directory ~/.config/kilo, "
+        "AGENTS.md and .kilo/ assets only)")
     mode_group = parser.add_mutually_exclusive_group()
     mode_group.add_argument(
         "--check", action="store_true",
@@ -280,7 +305,16 @@ def main(argv: list[str] | None = None) -> int:
         if arguments.source is not None
         else Path(__file__).resolve().parents[1]
     )
-    dest_root = arguments.dest.resolve() if arguments.dest is not None else Path.cwd()
+    # Default destination is the global Kilo config directory, so a bare
+    # run refreshes the maintainer's own Kilo installation (~/.config/kilo)
+    # instead of dumping assets into whatever CWD the caller happens to be
+    # in. Consumers syncing into their own repo pass --dest explicitly.
+    global_dest = arguments.dest is None
+    dest_root = (
+        (Path.home() / GLOBAL_KILO_CONFIG_RELATIVE_PATH).resolve()
+        if global_dest
+        else arguments.dest.resolve()
+    )
     ref = arguments.ref or resolve_default_ref(source_root)
     # An explicit --ref (or a resolved v* tag) against a git source is a pin:
     # unreadable refs are hard errors, never silent working-tree fallbacks.
@@ -317,6 +351,22 @@ def main(argv: list[str] | None = None) -> int:
         source_contents[relative_path] = content
         source_modes[relative_path] = read_source_mode(source_root, ref, source_rel)
 
+    if global_dest:
+        # Global mode refreshes only what Kilo loads from the global config
+        # directory: AGENTS.md and the .kilo/ asset tree (skills, commands,
+        # rules). Consumer tooling under scripts/, workflows/, etc. belongs
+        # in consumer repos via an explicit --dest, not in ~/.config/kilo.
+        source_contents = {
+            relative_path: content
+            for relative_path, content in source_contents.items()
+            if relative_path == "AGENTS.md" or relative_path.startswith(".kilo/")
+        }
+        source_modes = {
+            relative_path: mode
+            for relative_path, mode in source_modes.items()
+            if relative_path in source_contents
+        }
+
     # Files recorded in an earlier lock but no longer in the manifest are
     # orphans: they are left untouched but reported, since sync never deletes.
     locked_hashes_for_orphans = load_lock(dest_root)
@@ -328,7 +378,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {relative_path}", file=sys.stderr)
 
     if arguments.check:
-        drift = check_dest_matches_source(dest_root, source_contents)
+        drift = check_dest_matches_source(dest_root, source_contents, global_dest=global_dest)
         if drift:
             print("drift detected; destination differs from the source at the pinned ref:")
             for relative_path in drift:
@@ -344,7 +394,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  - {relative_path}")
         return 0
 
-    conflicts = find_local_modifications(dest_root, locked_hashes_for_orphans, source_contents)
+    conflicts = find_local_modifications(
+        dest_root, locked_hashes_for_orphans, source_contents, global_dest=global_dest)
     if conflicts and not arguments.force:
         print("refusing to overwrite locally modified file(s); "
               "re-run with --force to overwrite:")
@@ -355,7 +406,8 @@ def main(argv: list[str] | None = None) -> int:
     dest_root.mkdir(parents=True, exist_ok=True)
     try:
         for relative_path, content in source_contents.items():
-            write_synced_file(source_root, dest_root, relative_path, content, mode=source_modes[relative_path])
+            write_synced_file(source_root, dest_root, relative_path, content,
+                              mode=source_modes[relative_path], global_dest=global_dest)
     except ValueError as error:
         print(f"error: {error}", file=sys.stderr)
         return 2
